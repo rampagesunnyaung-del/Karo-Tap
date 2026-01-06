@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Karo Tap - 2000 Pts for 1000 Kyats</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, get, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBVniJ0nK_kJEgu830iAFlrE4",
+            authDomain: "karoball.firebaseapp.com",
+            projectId: "karoball",
+            databaseURL: "https://karoball-default-rtdb.firebaseio.com", 
+            storageBucket: "karoball.firebasestorage.app",
+            messagingSenderId: "348833345860",
+            appId: "1:348833345860:web:cfedcc286616"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const tg = window.Telegram.WebApp;
+        const user = tg.initDataUnsafe?.user || { first_name: "Player", id: "guest123" };
+
+        let currentBalance = 0;
+
+        window.loadData = async () => {
+            const userRef = ref(db, 'users/' + user.id);
+            const snapshot = await get(userRef);
+            if (snapshot.exists()) {
+                currentBalance = snapshot.val().totalPoints || 0;
+            }
+            updateUI();
+        };
+
+        function updateUI() {
+            document.querySelectorAll('.pts-display').forEach(el => el.innerText = currentBalance);
+        }
+
+        window.handleTap = () => {
+            currentBalance += 1;
+            updateUI();
+            const userRef = ref(db, 'users/' + user.id);
+            update(userRef, { totalPoints: currentBalance });
+        };
+
+        window.showAds = () => {
+            const adsOverlay = document.getElementById('ads-overlay');
+            const timerEl = document.getElementById('ads-timer');
+            adsOverlay.style.display = 'flex';
+            let timeLeft = 5;
+            timerEl.innerText = timeLeft;
+
+            const countdown = setInterval(() => {
+                timeLeft--;
+                timerEl.innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(countdown);
+                    adsOverlay.style.display = 'none';
+                    currentBalance += 300; // Ads ကြည့်လျှင် ၃၀၀ ရမည်
+                    updateUI();
+                    const userRef = ref(db, 'users/' + user.id);
+                    update(userRef, { totalPoints: currentBalance });
+                    alert("ကြော်ငြာကြည့်ရှုမှုအတွက် ၃၀၀ Pts ရရှိပါသည်!");
+                }
+            }, 1000);
+        };
+
+        window.redeemAction = () => {
+            const phone = document.getElementById('phone-number').value;
+
+            // အမှတ် ၂၀၀၀ ရှိမှ လဲလို့ရမည်
+            if (currentBalance < 2000) {
+                alert("အမှတ်မလုံလောက်ပါ။ (အနည်းဆုံး ၂၀၀၀ Pts ရှိရန်လိုအပ်သည်)");
+                return;
+            }
+
+            if (!phone) {
+                alert("ဖုန်းနံပါတ် ဖြည့်ပေးပါ။");
+                return;
+            }
+
+            // အမှတ်ရှိလျှင် ၂၀၀၀ နှုတ်ပြီး လဲလှယ်ခြင်း
+            currentBalance -= 2000;
+            updateUI();
+            const userRef = ref(db, 'users/' + user.id);
+            update(userRef, { totalPoints: currentBalance });
+            
+            alert("လဲလှယ်မှု အောင်မြင်ပါသည်။ လူကြီးမင်းဆီ ရောက်ပါလိမ့်မည်။");
+            document.getElementById('wallet-ui').style.display = 'none';
+        };
+
+        loadData();
+    </script>
+    <style>
+        body { margin: 0; background: #000; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; }
+        #header { width: 100%; padding: 20px; text-align: center; border-bottom: 2px solid #00d4ff; }
+        #tap-btn { width: 180px; height: 180px; background: #00d4ff; border-radius: 50%; margin: 40px 0; display: flex; justify-content: center; align-items: center; font-size: 30px; color: #000; font-weight: bold; cursor: pointer; user-select: none; }
+        .ui-btn { padding: 15px; width: 85%; background: #00d4ff; border: none; border-radius: 12px; font-weight: bold; margin: 10px; cursor: pointer; }
+        #wallet-ui { position: fixed; top: 0; background: #111; width: 100%; height: 100%; display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 100; }
+        input, select { width: 80%; padding: 12px; margin: 8px; border-radius: 8px; border: 1px solid #444; background: #222; color: #fff; }
+        #ads-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); display:none; flex-direction:column; justify-content:center; align-items:center; z-index:500; }
+    </style>
+</head>
+<body>
+
+    <div id="header">
+        <div style="font-size: 14px; color: #aaa;">BALANCE</div>
+        <div style="font-size: 35px; color: #00d4ff;"><span class="pts-display">0</span> Pts</div>
+    </div>
+
+    <div id="tap-btn" onclick="handleTap()">TAP</div>
+
+    <button class="ui-btn" onclick="showAds()" style="background: #2ECC40; color: #fff;">WATCH ADS (+300 Pts)</button>
+    <button class="ui-btn" onclick="document.getElementById('wallet-ui').style.display='flex'">EXCHANGE BILL (၂၀၀၀ Pts = ၁၀၀၀ ကျပ်)</button>
+
+    <div id="wallet-ui">
+        <h2 style="color: #00d4ff;">ဖုန်းဘေလ်လဲလှယ်ရန်</h2>
+        <p>လက်ရှိအမှတ်: <span class="pts-display">0</span> Pts</p>
+        <p style="color: #ffcc00;">၂၀၀၀ Pts လဲလှယ်လျှင် ၁၀၀၀ ကျပ် ရရှိပါမည်</p>
+        
+        <select id="payment-method">
+            <optgroup label="Phone Bill">
+                <option value="MPT">MPT Bill</option>
+                <option value="U9">Ooredoo (U9) Bill</option>
+                <option value="Atom">Atom Bill</option>
+                <option value="Mytel">Mytel Bill</option>
+            </optgroup>
+            <optgroup label="Mobile Wallet">
+                <option value="Kpay">KBZ Pay</option>
+                <option value="Wave">Wave Money</option>
+            </optgroup>
+        </select>
+
+        <input type="text" id="phone-number" placeholder="၀၉ xxxxxxxxx">
+        
+        <button class="ui-btn" onclick="redeemAction()">အတည်ပြုလဲလှယ်မည်</button>
+        <button class="ui-btn" style="background:#444; color:#fff;" onclick="document.getElementById('wallet-ui').style.display='none'">နောက်သို့</button>
+    </div>
+
+    <div id="ads-overlay">
+        <h2>ADS LOADING...</h2>
+        <div style="font-size: 50px; color: #00d4ff;" id="ads-timer">5</div>
+        <p>Wait to get 300 Pts reward</p>
+    </div>
+
+</body>
+                  </html>
